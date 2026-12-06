@@ -1,0 +1,70 @@
+import type { Movie } from '@/types/movie';
+import styles from './MovieModal.module.css';
+import { useEffect, useId } from 'react';
+import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+
+type MovieModalProps = {
+  movie: Movie;
+  onClose: () => void;
+};
+
+export function MovieModal({ movie, onClose }: MovieModalProps) {
+  const titleId = useId();
+
+  function clickOnBackdrop(e: React.MouseEvent<HTMLDivElement>) {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  }
+
+  useEffect(() => {
+    document.addEventListener('keydown', onEscape);
+
+    function onEscape(e: KeyboardEvent) {
+      if (e.code === 'Escape') {
+        onClose();
+      }
+    }
+
+    return () => {
+      document.removeEventListener('keydown', onEscape);
+    };
+  }, [onClose]);
+
+  useEffect(() => {
+    const root = document.querySelector('#root');
+
+    root?.setAttribute('inert', '');
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      root?.removeAttribute('inert');
+      document.body.style.overflow = '';
+    };
+  }, []);
+
+  return createPortal(
+    <div className={styles.backdrop} onClick={clickOnBackdrop}>
+      <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <button type="button" className={styles.closeButton} aria-label="Close" onClick={onClose}>
+          <X size={20} />
+        </button>
+        {movie.backdrop_path !== null && <img className={styles.image} src={`https://image.tmdb.org/t/p/original${movie.backdrop_path}`} alt={movie.title} />}
+        <div className={styles.content}>
+          <h2 id={titleId} className={styles.title}>
+            {movie.title}
+          </h2>
+          <p className={styles.overview}>{movie.overview}</p>
+          <p>
+            <strong>Release Date:</strong> {movie.release_date}
+          </p>
+          <p>
+            <strong>Rating:</strong> {movie.vote_average.toFixed(1)}/10
+          </p>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
